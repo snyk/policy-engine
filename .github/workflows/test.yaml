@@ -8,7 +8,7 @@ jobs:
     name: Test with Go ${{ matrix.go }}
     strategy:
       matrix:
-        go: ["1.24.12", "1.25.6", "1.26.6"]
+        go: ["1.24.12", "1.25.6", "1.26.10"]
     steps:
     - uses: actions/checkout@v3
       with:
