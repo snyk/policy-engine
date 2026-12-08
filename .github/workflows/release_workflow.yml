@@ -21,25 +21,35 @@ jobs:
     - run: make install_tools
     - name: Extract version from branch name
       id: version
+      env:
+        BRANCH_NAME: ${{ github.event.pull_request.head.ref }}
       run: |
-        BRANCH_NAME=${{ github.event.pull_request.head.ref }}
-        VERSION=v${BRANCH_NAME#release/}
-        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+        set -euo pipefail
+        VERSION="v${BRANCH_NAME#release/}"
+        if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+          echo "Invalid version derived from branch name" >&2
+          exit 1
+        fi
+        echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
     - name: Ensure changelog exists
-      run: ls changes/${{ steps.version.outputs.VERSION }}.md
+      env:
+        VERSION: ${{ steps.version.outputs.VERSION }}
+      run: ls "changes/${VERSION}.md"
     - name: Generate extra files
       run: make release_extra_files
     - name: Tag version
+      env:
+        VERSION: ${{ steps.version.outputs.VERSION }}
       run: |
-        VERSION=${{ steps.version.outputs.VERSION }}
         git config user.name "$GITHUB_ACTOR"
         git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
-        git tag -a -F changes/$VERSION.md $VERSION
-        git push origin $VERSION
+        git tag -a -F "changes/${VERSION}.md" "$VERSION"
+        git push origin "$VERSION"
     - name: Run goreleaser
       run: |
         goreleaser release \
-          --release-notes=changes/${{ steps.version.outputs.VERSION }}.md \
+          --release-notes="changes/${VERSION}.md" \
           --skip-validate
       env:
+        VERSION: ${{ steps.version.outputs.VERSION }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

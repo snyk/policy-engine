@@ -7,11 +7,13 @@ jobs:
     steps:
     - uses: actions/checkout@v3
     - name: Check changelog entry
+      env:
+        BASE_REF: ${{ github.base_ref }}
       run: |
         REMOTE=$(git remote | head)
-        git fetch $REMOTE ${{ github.base_ref }}
-        CHANGES="$(git diff $REMOTE/${{ github.base_ref }} -- changes/)"
-        echo $CHANGES
+        git fetch "$REMOTE" "$BASE_REF"
+        CHANGES="$(git diff "$REMOTE/$BASE_REF" -- changes/)"
+        echo "$CHANGES"
         if [[ "$CHANGES" == "" ]]; then
             1>&2 echo "Please use 'changie new' to generate a changelog entry"
             exit 1
