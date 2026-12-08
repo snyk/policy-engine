@@ -2,6 +2,12 @@
 
 
 
+## v1.1.9 - 2026-12-08
+### Fixed
+* use env vars in git workflows
+### Security
+* upgrade some packages to address vulns
+
 ## v1.1.8 - 2026-10-27
 ### Fixed
 * handle null values when extracting into interface{}; an ARM template with a null property (e.g. "customDomain": null) no longer panics the ARM detector
