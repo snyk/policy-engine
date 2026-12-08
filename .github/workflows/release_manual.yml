@@ -19,15 +19,25 @@ jobs:
     - run: make install_tools
     - name: Extract tag name from git ref
       id: tag_name
-      run: echo "TAG_NAME=${GITHUB_REF/refs\/tags\//}" >> $GITHUB_OUTPUT
+      run: |
+        set -euo pipefail
+        TAG_NAME="${GITHUB_REF#refs/tags/}"
+        if ! printf '%s' "$TAG_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+          echo "Invalid tag name" >&2
+          exit 1
+        fi
+        echo "TAG_NAME=$TAG_NAME" >> "$GITHUB_OUTPUT"
     - name: Ensure changelog exists
-      run: ls changes/${{ steps.tag_name.outputs.TAG_NAME }}.md
+      env:
+        TAG_NAME: ${{ steps.tag_name.outputs.TAG_NAME }}
+      run: ls "changes/${TAG_NAME}.md"
     - name: Generate extra files
       run: make release_extra_files
     - name: Run goreleaser
       run: |
         goreleaser release \
-          --release-notes=changes/${{ steps.tag_name.outputs.TAG_NAME }}.md \
+          --release-notes="changes/${TAG_NAME}.md" \
           --skip-validate
       env:
+        TAG_NAME: ${{ steps.tag_name.outputs.TAG_NAME }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
